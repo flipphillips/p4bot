@@ -1,6 +1,7 @@
 # Scripts Directory
 
 ### fp
+
 ### fall 2025
 
 ## About
@@ -18,7 +19,7 @@ A Python script that pushes changes to a depot to a Slack channel. It should run
 To provision the ticket once you have credentials:
 
 ```bash
-P4PORT=ssl:mss-perforce-01.rit.edu:1666 P4USER=p4status p4 login -a -p
+P4PORT=ssl:your-perforce-server.example.com:1666 P4USER=p4status p4 login -a -p
 # enter the password and copy the printed ticket string
 
 install -m 0600 -o perforce -g perforce /dev/stdin /p4/scripts/slackbot/p4status.tix <<'TIX'
@@ -29,7 +30,7 @@ TIX
 Populate the Perforce trust file for the bot:
 
 ```bash
-sudo -u perforce p4 -p ssl:mss-perforce-01.rit.edu:1666 trust -f -y
+sudo -u perforce p4 -p ssl:your-perforce-server.example.com:1666 trust -f -y
 sudo install -m 0600 -o perforce -g perforce /dev/stdin /p4/scripts/slackbot/p4trust <<'TRUST'
 <PASTE_SERVER_FINGERPRINT_HERE>
 TRUST
@@ -39,7 +40,7 @@ TRUST
 
 ## slack-files.py (Socket Mode bot)
 
-Interactive Slack slash-command bot that queries Perforce. Configuration lives entirely in this directory now:
+Interactive Slack slash-command bot that queries Perforce. Configuration lives entirely in this directory:
 
 - `slackbot.env` – primary environment file consumed by both scripts and the systemd unit.
 - `slackbot/` – secure storage for tickets and trust data, plus the `slackbot.service` unit template.
@@ -49,9 +50,9 @@ Interactive Slack slash-command bot that queries Perforce. Configuration lives e
 `scripts/slackbot.env` contains simple `KEY=value` pairs so it can be sourced by `bash` or read by systemd. Important entries:
 
 ```
-SLACK_BOT_TOKEN="..."
-SLACK_APP_TOKEN="..."
-P4PORT="ssl:mss-perforce-01.rit.edu:1666"
+SLACK_BOT_TOKEN="xoxb-your-bot-token-here"
+SLACK_APP_TOKEN="xapp-your-app-token-here"
+P4PORT="ssl:your-perforce-server.example.com:1666"
 P4USER="p4status"
 P4_TICKET_FILE="/p4/scripts/slackbot/p4status.tix"
 P4TRUST="/p4/scripts/slackbot/p4trust"

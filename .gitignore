@@ -17,5 +17,12 @@ slackbot.env
 __pycache__/
 
 # Virtual environments
-venv/
-.venv/
+**/venv/*
+**/.venv/*
+
+# fp
+**/_Attic/*
+
+*.log
+.DS_Store
+*~

@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
+#
 # p4status.sh — depot-centric Perforce status snapshot
+#
+# fp
+# fall 2025
+#
 
 set -euo pipefail
 
@@ -8,7 +13,8 @@ export P4TICKETS=/p4/1/.p4tickets
 
 # Set P4 password from file if it exists
 if [ -f "${P4PASSWD_FILE:-}" ] && [ -r "${P4PASSWD_FILE}" ]; then
-    export P4PASSWD=$(cat "${P4PASSWD_FILE}")
+    P4PASSWD=$(cat "${P4PASSWD_FILE}")
+    export P4PASSWD
 fi
 
 PATHSPEC="//..."
@@ -16,30 +22,30 @@ LIMIT=20
 OUTPUT_MODE="text"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-  --limit)
-    LIMIT="${2:-20}"
-    shift 2
-    ;;
-  --json)
-    OUTPUT_MODE="json"
-    shift
-    ;;
-  *)
-    PATHSPEC="$1"
-    shift
-    ;;
+    --limit)
+      LIMIT="${2:-20}"
+      shift 2
+      ;;
+    --json)
+      OUTPUT_MODE="json"
+      shift
+      ;;
+    *)
+      PATHSPEC="$1"
+      shift
+      ;;
   esac
 done
 if [[ "$PATHSPEC" != *"..." ]]; then
   PATHSPEC="${PATHSPEC%/}/..."
 fi
-if ! command -v p4 >/dev/null 2>&1; then
+if ! command -v p4 > /dev/null 2>&1; then
   echo "p4status: 'p4' not found in PATH" >&2
   exit 127
 fi
 
 if [[ "$OUTPUT_MODE" == "json" ]]; then
-  PATHSPEC="$PATHSPEC" LIMIT="$LIMIT" python3 <<'PY'
+  PATHSPEC="$PATHSPEC" LIMIT="$LIMIT" python3 << 'PY'
 import collections
 import datetime as _dt
 import json
@@ -287,10 +293,10 @@ show_p4_error() {
   fi
 }
 
-USER=$(p4 -ztag info 2>/dev/null | awk '/^\.\.\. userName/ {print $3}')
-CLIENT=$(p4 -ztag info 2>/dev/null | awk '/^\.\.\. clientName/ {print $3}')
-PORT=$(p4 -ztag info 2>/dev/null | awk '/^\.\.\. serverAddress/ {print $3}')
-HOST=$(p4 -ztag info 2>/dev/null | awk '/^\.\.\. clientHost/ {print $3}')
+USER=$(p4 -ztag info 2> /dev/null | awk '/^\.\.\. userName/ {print $3}')
+CLIENT=$(p4 -ztag info 2> /dev/null | awk '/^\.\.\. clientName/ {print $3}')
+PORT=$(p4 -ztag info 2> /dev/null | awk '/^\.\.\. serverAddress/ {print $3}')
+HOST=$(p4 -ztag info 2> /dev/null | awk '/^\.\.\. clientHost/ {print $3}')
 DATE=$(date '+%Y-%m-%d %H:%M:%S %Z')
 
 hr() { printf '%*s\n' 80 '' | tr ' ' '-'; }
@@ -306,8 +312,8 @@ hr
 echo "OPENED FILES (any user/client)"
 opened_out="$SCRATCH/opened"
 opened_err="$SCRATCH/opened.err"
-if p4 -ztag opened -a "$PATHSPEC" >"$opened_out" 2>"$opened_err"; then
-  awk -f - "$opened_out" <<'AWK'
+if p4 -ztag opened -a "$PATHSPEC" > "$opened_out" 2> "$opened_err"; then
+  awk -f - "$opened_out" << 'AWK'
 BEGIN {
   count = 0
   fmt = "%-16s %-8s %-10s %-20s %-16s %s\n"
@@ -333,7 +339,7 @@ END {
 AWK
 
   echo "FILES OPENED BY MULTIPLE WORKSPACES"
-  awk -f - "$opened_out" <<'AWK'
+  awk -f - "$opened_out" << 'AWK'
 function shorten_client(raw) {
   if (raw == "") {
     return "<none>"
@@ -391,8 +397,8 @@ format_changes() {
   local heading="$1" outfile="$2" errfile="$3"
   shift 3
   echo "$heading"
-  if "$@" >"$outfile" 2>"$errfile"; then
-    awk -v limit="$LIMIT" -f - "$outfile" <<'AWK'
+  if "$@" > "$outfile" 2> "$errfile"; then
+    awk -v limit="$LIMIT" -f - "$outfile" << 'AWK'
 BEGIN {
   fmt = "%-8s %-16s %-18s %-20s %s\n"
   count = 0

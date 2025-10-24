@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+#
+# slack-files.py - a Slack socket-bot for interacting with perforce.
+#
+# fp
+# fall 2025
+#
+
 import os
 from contextlib import contextmanager
 from pathlib import Path
@@ -8,8 +15,13 @@ from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 from P4 import P4, P4Exception
 
-from slackbot_commands import COMMAND_DESCRIPTIONS
-
+COMMAND_DESCRIPTIONS = {
+    "/files": "List up to 25 depot files matching the given pattern (defaults to //...).",
+    "/describe": "Show a summary of the specified changelist (`/describe 12345`).",
+    "/changes": "List the 10 most recent submitted changelists for an optional path.",
+    "/locked": "Show files currently opened for edit; exclusive locks are flagged with :lock:.",
+    "/health": "Run `p4 login -s` to confirm the service account is authenticated.",
+}
 
 def load_ticket() -> str:
     """Return ticket string, hydrating from file if necessary."""
@@ -36,12 +48,8 @@ def connect_p4() -> Iterable[P4]:
     charset = os.environ.get("P4CHARSET")
     if charset:
         p4.charset = charset
-    ticket_file = os.environ.get("P4TICKETS")
-    if ticket_file:
-        p4.ticket_file = ticket_file
-    trust_file = os.environ.get("P4TRUST")
-    if trust_file:
-        p4.trust_file = trust_file
+    # P4TRUST and P4TICKETS environment variables are automatically
+    # picked up by the P4 API; no need to set them as attributes
     ticket = load_ticket()
     if ticket:
         p4.password = ticket
@@ -217,6 +225,12 @@ def changes_cmd(ack, say, command):
 def locked_cmd(ack, say, command):
     ack("checking locks…")
     path = (command.get("text") or "").strip() or "//..."
+    # If user provides a depot path without wildcard, add recursive wildcard
+    if path and not path.endswith("...") and not path.endswith("*"):
+        if path.endswith("/"):
+            path += "..."
+        else:
+            path += "/..."
     rows, truncated, warning = list_locked_files(path, limit=25)
     if warning:
         say(warning)
